@@ -1,0 +1,116 @@
+schema: '2.0'
+stages:
+  preprocess:
+    cmd: python src/data/preprocess.py
+    deps:
+    - path: data/raw/customers.parquet
+      hash: md5
+      md5: 857c909a8c45db975bbc26300f91c818
+      size: 240482
+    - path: src/data/preprocess.py
+      hash: md5
+      md5: 9c7f50e40dead816b34f043cc4db0757
+      size: 2870
+    params:
+      params.yaml:
+        data.seed: 42
+        data.test_size: 0.2
+    outs:
+    - path: data/processed/test.parquet
+      hash: md5
+      md5: d34aaca7f75cf5801fd37436193d2cf9
+      size: 86136
+    - path: data/processed/train.parquet
+      hash: md5
+      md5: 1c6b6fef2815b27a63929f3b5901e455
+      size: 322719
+    - path: reports/metrics/data_stats.json
+      hash: md5
+      md5: b0f4c6130d301db04d3d1aaa46d9a2cb
+      size: 147
+  validate:
+    cmd: python -m scripts.validate_data --input data/processed/train.parquet 
+      --report reports/validation.json
+    deps:
+    - path: data/processed/train.parquet
+      hash: md5
+      md5: 1c6b6fef2815b27a63929f3b5901e455
+      size: 322719
+    - path: scripts/validate_data.py
+      hash: md5
+      md5: 3a10ec8a0ceb45760bb95c4524a5ac3c
+      size: 978
+    - path: src/data/validation.py
+      hash: md5
+      md5: c98097d9b8cf9ad79de2dbae155d34be
+      size: 3175
+    outs:
+    - path: reports/validation.json
+      hash: md5
+      md5: 8165b81cf460d6e36bde8182ec4fe6f0
+      size: 1349
+  train:
+    cmd: python src/models/train.py
+    deps:
+    - path: data/processed/train.parquet
+      hash: md5
+      md5: 1c6b6fef2815b27a63929f3b5901e455
+      size: 322719
+    - path: reports/validation.json
+      hash: md5
+      md5: 8165b81cf460d6e36bde8182ec4fe6f0
+      size: 1349
+    - path: src/models/train.py
+      hash: md5
+      md5: 29fd272c3c55d889da9f75290a4e208a
+      size: 3000
+    params:
+      params.yaml:
+        features:
+        - age
+        - income
+        - tenure_months
+        - num_products
+        - has_credit_card
+        - is_active
+        - balance
+        - num_transactions_30d
+        - income_per_age
+        - balance_per_product
+        - is_long_tenure
+        model:
+          n_estimators: 100
+          max_depth: 8
+          min_samples_split: 10
+          random_state: 42
+    outs:
+    - path: models/churn_model.pkl
+      hash: md5
+      md5: 8c1b873f1822026faeecdcc80ce893c4
+      size: 1767042
+    - path: reports/metrics/train_metrics.json
+      hash: md5
+      md5: 0cadc65bec38ead89ffecb2946c2babd
+      size: 143
+  evaluate:
+    cmd: python scripts/evaluate_model.py --model models/churn_model.pkl --test 
+      data/processed/test.parquet --output reports/evaluation_metrics.json 
+      --min-roc-auc 0.70
+    deps:
+    - path: data/processed/test.parquet
+      hash: md5
+      md5: d34aaca7f75cf5801fd37436193d2cf9
+      size: 86136
+    - path: models/churn_model.pkl
+      hash: md5
+      md5: 8c1b873f1822026faeecdcc80ce893c4
+      size: 1767042
+    - path: scripts/evaluate_model.py
+      hash: md5
+      md5: e2526af0f15cfefe998f4d9597863723
+      size: 2237
+    outs:
+    - path: reports/evaluation_metrics.json
+      hash: md5
+      md5: 00f732deaee531dd2fb2ece8b7363b0e
+      size: 139
